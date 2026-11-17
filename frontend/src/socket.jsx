@@ -47,10 +47,30 @@ export function RealtimeProvider({ children }) {
       queryClient.invalidateQueries({ queryKey: ['recipe', String(recipeId)] })
     }
 
-    s.on('recipe:created', refreshLists)
+    // Analytics pages refetch after activity, at most every few seconds,
+    // since every view, like, and comment anywhere would otherwise trigger one.
+    let analyticsTimer = null
+    const refreshAnalytics = () => {
+      if (analyticsTimer) return
+      analyticsTimer = setTimeout(() => {
+        analyticsTimer = null
+        queryClient.invalidateQueries({ queryKey: ['analytics'] })
+      }, 3000)
+    }
+
+    s.on('recipe:created', () => {
+      refreshLists()
+      refreshAnalytics()
+    })
     s.on('recipe:updated', refreshOne)
-    s.on('recipe:deleted', refreshOne)
-    s.on('recipe:stats', ({ recipeId, stats }) => applyStats(queryClient, recipeId, stats))
+    s.on('recipe:deleted', (payload) => {
+      refreshOne(payload)
+      refreshAnalytics()
+    })
+    s.on('recipe:stats', ({ recipeId, stats }) => {
+      applyStats(queryClient, recipeId, stats)
+      refreshAnalytics()
+    })
 
     s.on('comment:created', ({ recipeId, comment }) => {
       queryClient.setQueryData(['comments', String(recipeId)], (old) =>
@@ -109,6 +129,7 @@ export function RealtimeProvider({ children }) {
 
     setSocket(s)
     return () => {
+      clearTimeout(analyticsTimer)
       s.disconnect()
       setSocket(null)
     }

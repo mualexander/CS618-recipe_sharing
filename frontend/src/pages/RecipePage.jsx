@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRecipe, deleteRecipe } from '../api/recipes.js'
@@ -6,6 +7,19 @@ import { RecipeImage } from '../components/RecipeImage.jsx'
 import { LikeButton, RatingControl } from '../components/SocialBar.jsx'
 import { Comments } from '../components/Comments.jsx'
 import { useRecipeRoom } from '../socket.jsx'
+import { trackView } from '../api/analytics.js'
+
+// Remembers recent views so remounts (and React's dev double-render) don't
+// count twice. The server also ignores repeat views by the same user.
+const recentViews = new Map()
+function useTrackView(id) {
+  useEffect(() => {
+    const last = recentViews.get(id)
+    if (last && Date.now() - last < 60_000) return
+    recentViews.set(id, Date.now())
+    trackView(id).catch(() => {})
+  }, [id])
+}
 
 const formatDate = (d) => new Date(d).toLocaleDateString(undefined, { dateStyle: 'medium' })
 
@@ -15,6 +29,7 @@ export function RecipePage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   useRecipeRoom(id)
+  useTrackView(id)
 
   const {
     data: recipe,
@@ -64,10 +79,15 @@ export function RecipePage() {
             </Link>{' '}
             · {formatDate(recipe.createdAt)}
             {recipe.updatedAt !== recipe.createdAt && ` · edited ${formatDate(recipe.updatedAt)}`}
+            {' · '}
+            {recipe.stats?.views ?? 0} view{recipe.stats?.views === 1 ? '' : 's'}
           </p>
         </div>
         {isOwner && (
           <div className="owner-actions">
+            <Link to={`/recipes/${id}/analytics`} className="button secondary">
+              Analytics
+            </Link>
             <Link to={`/recipes/${id}/edit`} className="button secondary">
               Edit
             </Link>

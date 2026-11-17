@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext.jsx'
@@ -49,6 +50,7 @@ export function Layout() {
             <NavLink to="/" end>
               Recipes
             </NavLink>
+            <NavLink to="/analytics">Analytics</NavLink>
             {user ? (
               <>
                 <NavLink to="/recipes/new">New recipe</NavLink>
@@ -77,7 +79,9 @@ export function Layout() {
         </nav>
       </header>
       <main className="container page">
-        <Outlet />
+        <Suspense fallback={<p className="muted">Loading…</p>}>
+          <Outlet />
+        </Suspense>
       </main>
     </>
   )

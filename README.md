@@ -21,6 +21,16 @@ Course project: a MERN (MongoDB, Express, React, Node.js) real-time social recip
 - Notifications when someone likes, rates, or comments on your recipe, stored so you
   see them later; undoing an action (unlike, deleting a comment) removes its notification
 - Live pop-up alerts and unread badges in the nav for new messages and notifications
+- View counts on recipes (the author's own visits and repeat visits within 30 minutes
+  don't count), and a "Most viewed" feed sort
+- Analytics built on MongoDB aggregation pipelines and charted with Victory:
+  - Whole site: totals, daily activity, trending and most-liked recipes, top-rated
+    recipes, top cooks, and popular tags
+  - My recipes: views and likes per day, ratings received, per-recipe breakdown, and
+    the people who like your recipes most
+  - Per recipe (author only): views, likes, and comments per day, rating spread, and
+    like rate
+  - 7, 30, or 90-day ranges, bucketed by day in the viewer's timezone, refreshing live
 
 ## Structure
 
@@ -97,11 +107,11 @@ All routes are under `/api/v1`. Errors are returned as `{ error, fields? }`, whe
 | GET    | `/users?q=`        | Search users                                                  |
 | GET    | `/users/:id`       | Public profile                                                |
 | PATCH  | `/users/me`        | 🔒 Update display name, bio, avatar URL                       |
-| GET    | `/recipes`         | List: `q`, `tag`, `author`, `sort` (newest, oldest, title, popular, rating), `page`, `limit` |
+| GET    | `/recipes`         | List: `q`, `tag`, `author`, `sort` (newest, oldest, title, popular, rating, views), `page`, `limit` |
 | GET    | `/recipes/:id`     | Get one (with a token, includes `viewer: { liked, rating }`)  |
 | POST   | `/recipes`         | 🔒 Create                                                     |
 | PATCH  | `/recipes/:id`     | 🔒 Update (author only)                                       |
-| DELETE | `/recipes/:id`     | 🔒 Delete (author only; also removes its likes, ratings, comments) |
+| DELETE | `/recipes/:id`     | 🔒 Delete (author only; also removes its likes, ratings, comments, views) |
 | PUT    | `/recipes/:id/like`     | 🔒 Like (idempotent)                                     |
 | DELETE | `/recipes/:id/like`     | 🔒 Unlike                                                |
 | PUT    | `/recipes/:id/rating`   | 🔒 Rate `{ value: 1-5 }`; replaces your previous rating  |
@@ -109,6 +119,10 @@ All routes are under `/api/v1`. Errors are returned as `{ error, fields? }`, whe
 | GET    | `/recipes/:id/comments` | Newest first; `before` (ISO date), `limit`               |
 | POST   | `/recipes/:id/comments` | 🔒 Add `{ body }`                                        |
 | DELETE | `/comments/:id`         | 🔒 Delete (comment author only)                          |
+| POST   | `/recipes/:id/views`    | Record a view (token optional) → `{ counted, stats? }`   |
+| GET    | `/recipes/:id/analytics`| 🔒 Daily views, likes, comments; rating spread (author only) |
+| GET    | `/analytics/site`       | Site-wide totals, rankings, tags, daily activity         |
+| GET    | `/analytics/me`         | 🔒 Totals and daily series for your recipes              |
 | GET    | `/messages`             | 🔒 Conversations: partner, last message, unread count    |
 | GET    | `/messages/unread`      | 🔒 `{ count }` of unread messages                        |
 | GET    | `/messages/:userId`     | 🔒 Thread with a user (oldest first); `before`, `limit`  |
@@ -118,10 +132,13 @@ All routes are under `/api/v1`. Errors are returned as `{ error, fields? }`, whe
 | GET    | `/notifications/unread` | 🔒 `{ count }` of unread notifications                   |
 | POST   | `/notifications/read`   | 🔒 Mark read: `{ ids }` for specific ones, `{}` for all  |
 
+Analytics endpoints take `days` (1–365, default 30) and `tz` (an IANA timezone such as
+`America/New_York`, default UTC); daily series are zero-filled, oldest first.
+
 Socket.IO events (server → client):
 
 - Broadcast: `recipe:created`, `recipe:updated`, `recipe:deleted`, `recipe:stats`
-  (`{ recipeId, stats }` after any like, rating, or comment change)
+  (`{ recipeId, stats }` after any like, rating, comment, or counted view)
 - Per recipe room: `comment:created`, `comment:deleted`. Join with
   `recipe:join` / `recipe:leave` (client → server, recipe id)
 

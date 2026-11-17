@@ -1,6 +1,6 @@
 import mongoose from 'mongoose'
 import { Recipe } from '../models/recipe.js'
-import { Like, Rating, Comment } from '../models/social.js'
+import { Like, Rating, Comment, View } from '../models/social.js'
 import { PUBLIC_USER_FIELDS } from '../models/user.js'
 import { HttpError, notFound, forbidden } from '../middleware/errors.js'
 import { broadcast, emitTo, rooms } from '../realtime.js'
@@ -146,4 +146,31 @@ export async function deleteComment(user, commentId) {
     commentId,
   })
   await refreshStats(comment.recipe)
+}
+
+// --- views -----------------------------------------------------------------
+
+// A signed-in viewer counts once per window, so refreshing the page doesn't
+// inflate the total. Anonymous views can't be told apart and always count.
+const VIEW_WINDOW_MS = 30 * 60 * 1000
+
+export async function trackView(recipeId, viewerId) {
+  const recipe = await requireRecipe(recipeId)
+  if (viewerId) {
+    if (recipe.author.equals(viewerId)) return { counted: false }
+    const recent = await View.exists({
+      recipe: recipe._id,
+      viewer: viewerId,
+      createdAt: { $gte: new Date(Date.now() - VIEW_WINDOW_MS) },
+    })
+    if (recent) return { counted: false }
+  }
+  await View.create({ recipe: recipe._id, viewer: viewerId })
+  const updated = await Recipe.findByIdAndUpdate(
+    recipe._id,
+    { $inc: { 'stats.views': 1 } },
+    { returnDocument: 'after', timestamps: false },
+  ).select('stats')
+  broadcast('recipe:stats', { recipeId: recipe._id, stats: updated.stats })
+  return { counted: true, stats: updated.stats }
 }

@@ -9,6 +9,7 @@ const SORTS = {
   newest: 'Newest',
   popular: 'Most liked',
   rating: 'Top rated',
+  views: 'Most viewed',
   oldest: 'Oldest',
   title: 'A–Z',
 }

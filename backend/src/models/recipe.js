@@ -60,6 +60,7 @@ const recipeSchema = new Schema(
 recipeSchema.index({ createdAt: -1 })
 recipeSchema.index({ 'stats.likes': -1, createdAt: -1 })
 recipeSchema.index({ 'stats.ratingAvg': -1, 'stats.ratingCount': -1 })
+recipeSchema.index({ 'stats.views': -1, createdAt: -1 })
 recipeSchema.index({ tags: 1 })
 
 // Fields a client may set directly. Everything else is server-controlled.

@@ -9,6 +9,7 @@ import { recipesRouter } from './routes/recipes.js'
 import { commentsRouter } from './routes/comments.js'
 import { messagesRouter } from './routes/messages.js'
 import { notificationsRouter } from './routes/notifications.js'
+import { analyticsRouter } from './routes/analytics.js'
 
 export function createApp() {
   const app = express()
@@ -27,6 +28,7 @@ export function createApp() {
   app.use('/api/v1/comments', commentsRouter)
   app.use('/api/v1/messages', messagesRouter)
   app.use('/api/v1/notifications', notificationsRouter)
+  app.use('/api/v1/analytics', analyticsRouter)
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'not found' }))
   app.use(errorHandler)

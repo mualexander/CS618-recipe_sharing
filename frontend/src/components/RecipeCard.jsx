@@ -21,6 +21,7 @@ export function RecipeCard({ recipe }) {
                 {recipe.stats.ratingCount > 0 && ` (${recipe.stats.ratingCount})`}
               </span>
               <span title="Comments">💬 {recipe.stats.comments}</span>
+              <span title="Views">👁 {recipe.stats.views ?? 0}</span>
             </p>
           )}
           {recipe.tags?.length > 0 && (

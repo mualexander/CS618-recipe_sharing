@@ -14,7 +14,9 @@ import {
   removeRating,
   listComments,
   addComment,
+  trackView,
 } from '../services/social.js'
+import { recipeAnalytics } from '../services/analytics.js'
 
 export const recipesRouter = Router()
 
@@ -63,4 +65,14 @@ recipesRouter.get('/:id/comments', async (req, res) => {
 
 recipesRouter.post('/:id/comments', requireAuth, async (req, res) => {
   res.status(201).json(await addComment(req.auth, req.params.id, req.body?.body))
+})
+
+// --- views and analytics ---
+
+recipesRouter.post('/:id/views', optionalAuth, async (req, res) => {
+  res.json(await trackView(req.params.id, req.auth?.sub))
+})
+
+recipesRouter.get('/:id/analytics', requireAuth, async (req, res) => {
+  res.json(await recipeAnalytics(req.auth.sub, req.params.id, req.query))
 })

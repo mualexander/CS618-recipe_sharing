@@ -1,6 +1,6 @@
 import mongoose from 'mongoose'
 import { Recipe, EDITABLE_RECIPE_FIELDS } from '../models/recipe.js'
-import { Like, Rating, Comment } from '../models/social.js'
+import { Like, Rating, Comment, View } from '../models/social.js'
 import { Notification } from '../models/notification.js'
 import { PUBLIC_USER_FIELDS } from '../models/user.js'
 import { HttpError, notFound, forbidden } from '../middleware/errors.js'
@@ -14,6 +14,7 @@ const SORTS = {
   title: { title: 1 },
   popular: { 'stats.likes': -1, createdAt: -1 },
   rating: { 'stats.ratingAvg': -1, 'stats.ratingCount': -1, createdAt: -1 },
+  views: { 'stats.views': -1, createdAt: -1 },
 }
 
 function pickEditable(data = {}) {
@@ -112,6 +113,7 @@ export async function deleteRecipe(userId, id) {
     Like.deleteMany({ recipe: id }),
     Rating.deleteMany({ recipe: id }),
     Comment.deleteMany({ recipe: id }),
+    View.deleteMany({ recipe: id }),
     Notification.deleteMany({ recipe: id }),
   ])
   broadcast('recipe:deleted', { recipeId: id })

@@ -58,4 +58,5 @@ const viewSchema = new Schema(
   { timestamps: { createdAt: true, updatedAt: false } },
 )
 viewSchema.index({ recipe: 1, createdAt: -1 })
+viewSchema.index({ recipe: 1, viewer: 1, createdAt: -1 })
 export const View = mongoose.model('view', viewSchema)
