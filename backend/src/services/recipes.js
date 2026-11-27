@@ -8,13 +8,34 @@ import { broadcast } from '../realtime.js'
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+// Each sort names its field and default direction. `order` (asc/desc) flips
+// the main field only; ties always fall back to title A–Z, then newest first.
 const SORTS = {
-  newest: { createdAt: -1 },
-  oldest: { createdAt: 1 },
-  title: { title: 1 },
-  popular: { 'stats.likes': -1, createdAt: -1 },
-  rating: { 'stats.ratingAvg': -1, 'stats.ratingCount': -1, createdAt: -1 },
-  views: { 'stats.views': -1, createdAt: -1 },
+  likes: { field: 'stats.likes', dir: -1 },
+  title: { field: 'title', dir: 1 },
+  recent: { field: 'createdAt', dir: -1 },
+  rating: { field: 'stats.ratingAvg', dir: -1 },
+  views: { field: 'stats.views', dir: -1 },
+}
+// Older sort names, kept so existing links keep working.
+const SORT_ALIASES = {
+  newest: ['recent', 'desc'],
+  oldest: ['recent', 'asc'],
+  popular: ['likes', 'desc'],
+}
+// Case-insensitive ordering, so "apple pie" sorts next to "Apple tart".
+export const TITLE_COLLATION = { locale: 'en', strength: 2 }
+
+export function buildSort(sort, order) {
+  // Object.hasOwn keeps names like "constructor" from matching built-ins.
+  const [key, aliasOrder] = Object.hasOwn(SORT_ALIASES, sort) ? SORT_ALIASES[sort] : [sort]
+  const { field, dir } = Object.hasOwn(SORTS, key) ? SORTS[key] : SORTS.recent
+  const direction = order ?? aliasOrder
+  const spec = { [field]: direction === 'asc' ? 1 : direction === 'desc' ? -1 : dir }
+  if (field !== 'title') spec.title = 1
+  if (field !== 'createdAt') spec.createdAt = -1
+  spec._id = -1
+  return spec
 }
 
 function pickEditable(data = {}) {
@@ -38,7 +59,8 @@ export async function listRecipes({
   author,
   tag,
   q,
-  sort = 'newest',
+  sort = 'recent',
+  order,
   page = 1,
   limit = 12,
 } = {}) {
@@ -55,7 +77,8 @@ export async function listRecipes({
 
   const [items, total] = await Promise.all([
     Recipe.find(filter)
-      .sort(SORTS[sort] ?? SORTS.newest)
+      .sort(buildSort(sort, order))
+      .collation(TITLE_COLLATION)
       .skip((pageNum - 1) * pageSize)
       .limit(pageSize)
       .populate('author', PUBLIC_USER_FIELDS),

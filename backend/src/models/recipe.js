@@ -58,10 +58,12 @@ const recipeSchema = new Schema(
 )
 
 recipeSchema.index({ createdAt: -1 })
-recipeSchema.index({ 'stats.likes': -1, createdAt: -1 })
 recipeSchema.index({ 'stats.ratingAvg': -1, 'stats.ratingCount': -1 })
 recipeSchema.index({ 'stats.views': -1, createdAt: -1 })
 recipeSchema.index({ tags: 1 })
+// Title sorts and like ties are case-insensitive; these indexes share that collation.
+recipeSchema.index({ title: 1 }, { collation: { locale: 'en', strength: 2 } })
+recipeSchema.index({ 'stats.likes': -1, title: 1 }, { collation: { locale: 'en', strength: 2 } })
 
 // Fields a client may set directly. Everything else is server-controlled.
 export const EDITABLE_RECIPE_FIELDS = [

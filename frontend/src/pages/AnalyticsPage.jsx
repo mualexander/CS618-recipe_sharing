@@ -3,6 +3,7 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { siteAnalytics, myAnalytics } from '../api/analytics.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { displayName } from '../lib/format.js'
+import { FEATURES } from '../features.js'
 import {
   SERIES,
   WINDOWS,
@@ -101,9 +102,9 @@ export function SiteAnalyticsPage() {
               { label: 'Recipes', value: fmt(data.totals.recipes) },
               { label: 'Cooks', value: fmt(data.totals.users) },
               { label: 'Likes', value: fmt(data.totals.likes) },
-              { label: 'Ratings', value: fmt(data.totals.ratings) },
+              FEATURES.ratings && { label: 'Ratings', value: fmt(data.totals.ratings) },
               { label: 'Comments', value: fmt(data.totals.comments) },
-            ]}
+            ].filter(Boolean)}
           />
           <div className="panels">
             <Panel title={`Activity, last ${days} days`} wide>
@@ -130,14 +131,20 @@ export function SiteAnalyticsPage() {
                 empty="No likes yet."
               />
             </Panel>
-            <Panel title="Top rated" note="Highest average, at least 2 ratings">
-              <RecipeRanking
-                rows={data.topRated}
-                value={(r) => `${r.avg.toFixed(1)} ★ (${r.count})`}
-                empty="No recipe has 2 ratings yet."
-              />
-            </Panel>
-            <Panel title="Top cooks" note="Total likes across their recipes">
+            {FEATURES.ratings && (
+              <Panel title="Top rated" note="Highest average, at least 2 ratings">
+                <RecipeRanking
+                  rows={data.topRated}
+                  value={(r) => `${r.avg.toFixed(1)} ★ (${r.count})`}
+                  empty="No recipe has 2 ratings yet."
+                />
+              </Panel>
+            )}
+            <Panel
+              title="Top cooks"
+              note="Total likes across their recipes"
+              wide={!FEATURES.ratings}
+            >
               {data.topAuthors.length ? (
                 <RankingChart
                   title="Likes received per cook"
@@ -192,13 +199,13 @@ export function MyAnalyticsPage() {
               { label: 'Recipes', value: fmt(data.totals.recipes) },
               { label: 'Views', value: fmt(data.totals.views) },
               { label: 'Likes', value: fmt(data.totals.likes) },
-              {
+              FEATURES.ratings && {
                 label: 'Average rating',
                 value: ratingText(data.totals.ratingAvg, data.totals.ratingCount),
                 note: `${fmt(data.totals.ratingCount)} ratings`,
               },
               { label: 'Comments', value: fmt(data.totals.comments) },
-            ]}
+            ].filter(Boolean)}
           />
           <div className="panels">
             <Panel title={`Views and likes, last ${days} days`} wide>
@@ -210,17 +217,23 @@ export function MyAnalyticsPage() {
                 ]}
               />
             </Panel>
-            <Panel title="Ratings received" note="All time, across your recipes">
-              <ColumnChart
-                title="Number of ratings at each star value"
-                valueLabel="Ratings"
-                data={data.ratingDistribution.map((d) => ({
-                  label: `${d.value} ★`,
-                  value: d.count,
-                }))}
-              />
-            </Panel>
-            <Panel title="Biggest fans" note="People who liked the most of your recipes">
+            {FEATURES.ratings && (
+              <Panel title="Ratings received" note="All time, across your recipes">
+                <ColumnChart
+                  title="Number of ratings at each star value"
+                  valueLabel="Ratings"
+                  data={data.ratingDistribution.map((d) => ({
+                    label: `${d.value} ★`,
+                    value: d.count,
+                  }))}
+                />
+              </Panel>
+            )}
+            <Panel
+              title="Biggest fans"
+              note="People who liked the most of your recipes"
+              wide={!FEATURES.ratings}
+            >
               {data.topFans.length ? (
                 <ol className="rank-list">
                   {data.topFans.map((f) => (
@@ -244,7 +257,7 @@ export function MyAnalyticsPage() {
                       <th scope="col">Recipe</th>
                       <th scope="col">Views</th>
                       <th scope="col">Likes</th>
-                      <th scope="col">Rating</th>
+                      {FEATURES.ratings && <th scope="col">Rating</th>}
                       <th scope="col">Comments</th>
                       <th scope="col">
                         <span className="visually-hidden">Details</span>
@@ -259,12 +272,14 @@ export function MyAnalyticsPage() {
                         </th>
                         <td>{fmt(r.stats.views)}</td>
                         <td>{fmt(r.stats.likes)}</td>
-                        <td>
-                          {ratingText(r.stats.ratingAvg, r.stats.ratingCount)}
-                          {r.stats.ratingCount > 0 && (
-                            <span className="muted small"> ({r.stats.ratingCount})</span>
-                          )}
-                        </td>
+                        {FEATURES.ratings && (
+                          <td>
+                            {ratingText(r.stats.ratingAvg, r.stats.ratingCount)}
+                            {r.stats.ratingCount > 0 && (
+                              <span className="muted small"> ({r.stats.ratingCount})</span>
+                            )}
+                          </td>
+                        )}
                         <td>{fmt(r.stats.comments)}</td>
                         <td>
                           <Link

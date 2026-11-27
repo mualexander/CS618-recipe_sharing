@@ -42,6 +42,28 @@ export async function refreshStats(recipeId) {
   return recipe?.stats
 }
 
+// Recipes saved before counters existed have no stats stored, and MongoDB
+// sorts a missing count below zero. This recomputes any such recipe from the
+// source collections; it only touches incomplete ones, so it is safe to run
+// on every start.
+export async function backfillStats() {
+  const missing = await Recipe.find({
+    $or: [{ stats: null }, { 'stats.likes': null }, { 'stats.views': null }],
+  })
+    .select('_id')
+    .lean()
+  for (const { _id } of missing) {
+    const views = await View.countDocuments({ recipe: _id })
+    await Recipe.updateOne(
+      { _id },
+      { $set: { stats: { likes: 0, comments: 0, ratingCount: 0, ratingAvg: 0, views } } },
+      { timestamps: false },
+    )
+    await refreshStats(_id)
+  }
+  return missing.length
+}
+
 // Notification side effects should never fail the action that caused them.
 const quietly = (promise) => promise.catch((err) => console.error('notification failed:', err))
 

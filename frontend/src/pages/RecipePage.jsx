@@ -8,6 +8,7 @@ import { LikeButton, RatingControl } from '../components/SocialBar.jsx'
 import { Comments } from '../components/Comments.jsx'
 import { useRecipeRoom } from '../socket.jsx'
 import { trackView } from '../api/analytics.js'
+import { FEATURES } from '../features.js'
 
 // Remembers recent views so remounts (and React's dev double-render) don't
 // count twice. The server also ignores repeat views by the same user.
@@ -101,7 +102,9 @@ export function RecipePage() {
 
       <div className="social-bar">
         <LikeButton recipe={recipe} signedIn={Boolean(user)} />
-        <RatingControl recipe={recipe} signedIn={Boolean(user)} isOwner={isOwner} />
+        {FEATURES.ratings && (
+          <RatingControl recipe={recipe} signedIn={Boolean(user)} isOwner={isOwner} />
+        )}
       </div>
 
       {recipe.description && <p className="lead">{recipe.description}</p>}

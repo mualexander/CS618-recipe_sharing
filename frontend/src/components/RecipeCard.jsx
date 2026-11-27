@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { RecipeImage } from './RecipeImage.jsx'
+import { FEATURES } from '../features.js'
 
 export function RecipeCard({ recipe }) {
   return (
@@ -16,10 +17,12 @@ export function RecipeCard({ recipe }) {
           {recipe.stats && (
             <p className="card-stats small muted">
               <span title="Likes">♥ {recipe.stats.likes}</span>
-              <span title="Average rating">
-                ★ {recipe.stats.ratingCount ? recipe.stats.ratingAvg.toFixed(1) : '–'}
-                {recipe.stats.ratingCount > 0 && ` (${recipe.stats.ratingCount})`}
-              </span>
+              {FEATURES.ratings && (
+                <span title="Average rating">
+                  ★ {recipe.stats.ratingCount ? recipe.stats.ratingAvg.toFixed(1) : '–'}
+                  {recipe.stats.ratingCount > 0 && ` (${recipe.stats.ratingCount})`}
+                </span>
+              )}
               <span title="Comments">💬 {recipe.stats.comments}</span>
               <span title="Views">👁 {recipe.stats.views ?? 0}</span>
             </p>

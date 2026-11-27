@@ -9,6 +9,7 @@ import {
   WindowPicker,
 } from '../components/Charts.jsx'
 import { useDays, ratingText, fmt, Panel } from './AnalyticsPage.jsx'
+import { FEATURES } from '../features.js'
 
 export function RecipeAnalyticsPage() {
   const { id } = useParams()
@@ -60,13 +61,13 @@ export function RecipeAnalyticsPage() {
           items={[
             { label: 'Views', value: fmt(stats.views) },
             { label: 'Likes', value: fmt(stats.likes) },
-            {
+            FEATURES.ratings && {
               label: 'Average rating',
               value: ratingText(stats.ratingAvg, stats.ratingCount),
               note: `${fmt(stats.ratingCount)} ratings`,
             },
             { label: 'Comments', value: fmt(stats.comments) },
-          ]}
+          ].filter(Boolean)}
         />
         <div className="panels">
           <Panel title={`Activity, last ${days} days`} wide>
@@ -79,14 +80,19 @@ export function RecipeAnalyticsPage() {
               ]}
             />
           </Panel>
-          <Panel title="Ratings" note="All time">
-            <ColumnChart
-              title="Number of ratings at each star value"
-              valueLabel="Ratings"
-              data={data.ratingDistribution.map((d) => ({ label: `${d.value} ★`, value: d.count }))}
-            />
-          </Panel>
-          <Panel title="Engagement" note="All time">
+          {FEATURES.ratings && (
+            <Panel title="Ratings" note="All time">
+              <ColumnChart
+                title="Number of ratings at each star value"
+                valueLabel="Ratings"
+                data={data.ratingDistribution.map((d) => ({
+                  label: `${d.value} ★`,
+                  value: d.count,
+                }))}
+              />
+            </Panel>
+          )}
+          <Panel title="Engagement" note="All time" wide={!FEATURES.ratings}>
             <dl className="engagement">
               <div>
                 <dt>Like rate</dt>

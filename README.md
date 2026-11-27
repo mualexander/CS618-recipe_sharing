@@ -11,9 +11,13 @@ Course project: a MERN (MongoDB, Express, React, Node.js) real-time social recip
 - Recipe feed with search (title, ingredient, tag), tag filter, sorting, and pagination
 - User pages listing each author's recipes
 - Live feed updates over Socket.IO when anyone creates, edits, or deletes a recipe
-- Like recipes and rate them 1–5 stars (you can't rate your own); likes, average rating,
-  and comment counts show on cards and the detail page, and the feed sorts by most liked
-  or top rated
+- Signed-in users can like and unlike recipes; the like count shows on every recipe card
+  and on the recipe page
+- Recipe lists (the main feed and each user's page) sort by likes, alphabetically, or
+  by most recent, in either direction; recipes with the same number of likes are listed
+  alphabetically
+- Star ratings are built but hidden for now: set `ratings: true` in
+  `frontend/src/features.js` to show them again (the API and data are unchanged)
 - Comment on recipes; only a comment's author can delete it
 - Likes, ratings, and comments update live for everyone viewing the recipe or the feed
 - Direct messages between users: inbox with unread counts, threaded conversations,
@@ -22,7 +26,7 @@ Course project: a MERN (MongoDB, Express, React, Node.js) real-time social recip
   see them later; undoing an action (unlike, deleting a comment) removes its notification
 - Live pop-up alerts and unread badges in the nav for new messages and notifications
 - View counts on recipes (the author's own visits and repeat visits within 30 minutes
-  don't count), and a "Most viewed" feed sort
+  don't count)
 - Analytics built on MongoDB aggregation pipelines and charted with Victory:
   - Whole site: totals, daily activity, trending and most-liked recipes, top-rated
     recipes, top cooks, and popular tags
@@ -107,7 +111,7 @@ All routes are under `/api/v1`. Errors are returned as `{ error, fields? }`, whe
 | GET    | `/users?q=`        | Search users                                                  |
 | GET    | `/users/:id`       | Public profile                                                |
 | PATCH  | `/users/me`        | 🔒 Update display name, bio, avatar URL                       |
-| GET    | `/recipes`         | List: `q`, `tag`, `author`, `sort` (newest, oldest, title, popular, rating, views), `page`, `limit` |
+| GET    | `/recipes`         | List: `q`, `tag`, `author`, `sort` (likes, title, recent, views, rating), `order` (asc, desc), `page`, `limit` |
 | GET    | `/recipes/:id`     | Get one (with a token, includes `viewer: { liked, rating }`)  |
 | POST   | `/recipes`         | 🔒 Create                                                     |
 | PATCH  | `/recipes/:id`     | 🔒 Update (author only)                                       |
@@ -131,6 +135,10 @@ All routes are under `/api/v1`. Errors are returned as `{ error, fields? }`, whe
 | GET    | `/notifications`        | 🔒 Newest first; `before`, `limit`                       |
 | GET    | `/notifications/unread` | 🔒 `{ count }` of unread notifications                   |
 | POST   | `/notifications/read`   | 🔒 Mark read: `{ ids }` for specific ones, `{}` for all  |
+
+Recipe lists default to `sort=recent`. Without `order`, likes, recent, views, and rating
+sort descending and title sorts A–Z. Ties are broken by title (A–Z, ignoring case), then
+by newest. The older values `newest`, `oldest`, and `popular` still work.
 
 Analytics endpoints take `days` (1–365, default 30) and `tz` (an IANA timezone such as
 `America/New_York`, default UTC); daily series are zero-filled, oldest first.

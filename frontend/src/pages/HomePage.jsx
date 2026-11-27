@@ -4,21 +4,14 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { listRecipes } from '../api/recipes.js'
 import { RecipeGrid, Pagination } from '../components/RecipeGrid.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
-
-const SORTS = {
-  newest: 'Newest',
-  popular: 'Most liked',
-  rating: 'Top rated',
-  views: 'Most viewed',
-  oldest: 'Oldest',
-  title: 'A–Z',
-}
+import { SortControls } from '../components/SortControls.jsx'
+import { readSort, sortParams } from '../lib/sorting.js'
 
 export function HomePage() {
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
-  const sort = params.get('sort') ?? 'newest'
+  const { sort, order } = readSort(params)
   const tag = params.get('tag') ?? ''
   const page = Number(params.get('page')) || 1
 
@@ -41,8 +34,8 @@ export function HomePage() {
   }
 
   const query = useQuery({
-    queryKey: ['recipes', { q, sort, tag, page }],
-    queryFn: () => listRecipes({ q, sort, tag, page, limit: 12 }),
+    queryKey: ['recipes', { q, sort, order, tag, page }],
+    queryFn: () => listRecipes({ q, sort, order, tag, page, limit: 12 }),
     placeholderData: keepPreviousData,
   })
 
@@ -65,13 +58,11 @@ export function HomePage() {
           onChange={(e) => setSearch(e.target.value)}
           aria-label="Search recipes"
         />
-        <select value={sort} onChange={(e) => update({ sort: e.target.value, page: '' })} aria-label="Sort">
-          {Object.entries(SORTS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <SortControls
+          sort={sort}
+          order={order}
+          onChange={(next) => update({ ...sortParams(next), page: '' })}
+        />
       </div>
       {tag && (
         <p className="active-filter">

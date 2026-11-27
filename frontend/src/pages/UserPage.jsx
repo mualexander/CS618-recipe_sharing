@@ -1,21 +1,33 @@
-import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { getUser } from '../api/users.js'
 import { listRecipes } from '../api/recipes.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { RecipeGrid, Pagination } from '../components/RecipeGrid.jsx'
+import { SortControls } from '../components/SortControls.jsx'
+import { readSort, sortParams } from '../lib/sorting.js'
 
 export function UserPage() {
   const { id } = useParams()
   const { user: me } = useAuth()
-  const [page, setPage] = useState(1)
+  // Sort and page live in the URL, like the main feed, so they survive reloads.
+  const [params, setParams] = useSearchParams()
+  const { sort, order } = readSort(params)
+  const page = Number(params.get('page')) || 1
+  const update = (changes) => {
+    const next = new URLSearchParams(params)
+    for (const [k, v] of Object.entries(changes)) {
+      if (v) next.set(k, v)
+      else next.delete(k)
+    }
+    setParams(next, { replace: true })
+  }
   const isMe = me?.id === id
 
   const profile = useQuery({ queryKey: ['user', id], queryFn: () => getUser(id) })
   const recipes = useQuery({
-    queryKey: ['recipes', { author: id, page }],
-    queryFn: () => listRecipes({ author: id, page, limit: 12 }),
+    queryKey: ['recipes', { author: id, sort, order, page }],
+    queryFn: () => listRecipes({ author: id, sort, order, page, limit: 12 }),
     placeholderData: keepPreviousData,
   })
 
@@ -54,6 +66,15 @@ export function UserPage() {
           </Link>
         )}
       </div>
+      {recipes.data?.total > 1 && (
+        <div className="toolbar">
+          <SortControls
+            sort={sort}
+            order={order}
+            onChange={(next) => update({ ...sortParams(next), page: '' })}
+          />
+        </div>
+      )}
       <RecipeGrid
         query={recipes}
         empty={
@@ -67,7 +88,11 @@ export function UserPage() {
           )
         }
       />
-      <Pagination page={page} pages={recipes.data?.pages} onChange={setPage} />
+      <Pagination
+        page={page}
+        pages={recipes.data?.pages}
+        onChange={(p) => update({ page: p > 1 ? String(p) : '' })}
+      />
     </>
   )
 }
