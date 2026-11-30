@@ -107,7 +107,13 @@ export async function getRecipe(id, viewerId) {
 export async function createRecipe(userId, data) {
   const recipe = await Recipe.create({ ...pickEditable(data), author: userId })
   await recipe.populate('author', PUBLIC_USER_FIELDS)
-  broadcast('recipe:created', { recipeId: recipe._id, authorId: userId })
+  // Sent to every connected client; carries what the popup needs so nobody
+  // has to fetch the recipe just to announce it.
+  broadcast('recipe:created', {
+    recipeId: recipe._id,
+    title: recipe.title,
+    author: recipe.author,
+  })
   return recipe
 }
 

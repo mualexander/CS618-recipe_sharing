@@ -58,9 +58,16 @@ export function RealtimeProvider({ children }) {
       }, 3000)
     }
 
-    s.on('recipe:created', () => {
+    s.on('recipe:created', ({ recipeId, title, author }) => {
       refreshLists()
       refreshAnalytics()
+      toast({
+        title: author?._id === userId ? 'Your recipe is live' : 'New recipe',
+        body: author?._id === userId ? title : `${title} by ${displayName(author)}`,
+        to: `/recipes/${recipeId}`,
+        linkText: 'View recipe',
+        duration: 10_000,
+      })
     })
     s.on('recipe:updated', refreshOne)
     s.on('recipe:deleted', (payload) => {

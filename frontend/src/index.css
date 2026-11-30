@@ -646,6 +646,10 @@ button.like-button.liked {
 .toast-body span {
   color: var(--muted);
 }
+.toast-body .toast-link {
+  color: var(--accent);
+  text-decoration: underline;
+}
 button.toast-close {
   padding: 0 0.4rem;
   font-size: 1.2rem;

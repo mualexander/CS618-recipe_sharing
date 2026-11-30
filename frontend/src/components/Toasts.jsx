@@ -4,8 +4,9 @@ import { Link } from 'react-router'
 const ToastContext = createContext(() => {})
 const DURATION_MS = 6000
 
-// Small stack of transient alerts in the corner, used for live
-// notifications and incoming messages.
+// Small stack of transient alerts in the corner, used for new recipes, live
+// notifications, and incoming messages. The whole alert links to `to`;
+// `linkText` spells that out, and `duration` overrides how long it stays.
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([])
   const nextId = useRef(0)
@@ -16,7 +17,7 @@ export function ToastProvider({ children }) {
     (toast) => {
       const id = ++nextId.current
       setToasts((all) => [...all.slice(-3), { ...toast, id }])
-      setTimeout(() => dismiss(id), DURATION_MS)
+      setTimeout(() => dismiss(id), toast.duration ?? DURATION_MS)
     },
     [dismiss],
   )
@@ -30,6 +31,7 @@ export function ToastProvider({ children }) {
             <Link to={t.to} className="toast-body" onClick={() => dismiss(t.id)}>
               <strong>{t.title}</strong>
               {t.body && <span>{t.body}</span>}
+              {t.linkText && <span className="toast-link">{t.linkText} →</span>}
             </Link>
             <button
               type="button"

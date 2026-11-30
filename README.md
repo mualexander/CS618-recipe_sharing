@@ -11,6 +11,8 @@ Course project: a MERN (MongoDB, Express, React, Node.js) real-time social recip
 - Recipe feed with search (title, ingredient, tag), tag filter, sorting, and pagination
 - User pages listing each author's recipes
 - Live feed updates over Socket.IO when anyone creates, edits, or deletes a recipe
+- When a recipe is added, everyone with the app open gets a real-time popup with its
+  title, author, and a link to view it
 - Signed-in users can like and unlike recipes; the like count shows on every recipe card
   and on the recipe page
 - Recipe lists (the main feed and each user's page) sort by likes, alphabetically, or
@@ -145,7 +147,7 @@ Analytics endpoints take `days` (1–365, default 30) and `tz` (an IANA timezone
 
 Socket.IO events (server → client):
 
-- Broadcast: `recipe:created`, `recipe:updated`, `recipe:deleted`, `recipe:stats`
+- Broadcast: `recipe:created` (`{ recipeId, title, author }`), `recipe:updated`, `recipe:deleted`, `recipe:stats`
   (`{ recipeId, stats }` after any like, rating, comment, or counted view)
 - Per recipe room: `comment:created`, `comment:deleted`. Join with
   `recipe:join` / `recipe:leave` (client → server, recipe id)
